@@ -1,5 +1,5 @@
 {
-  description = "Elliptic-curve research toolkit";
+  description = "Nix Math toolkit";
 
   inputs.nixpkgs.url = "github:NixOS/nixpkgs/master";
 
@@ -48,8 +48,7 @@
         (p: "${p}")
         leanLibs;
 
-      # Wrap Lean so that mathlib is available without
-      # requiring a separate Lake project or Elan installation.
+      # Lean 4 and Lake with mathlib available to standalone Lean files.
       leanWithMathlib = pkgs.symlinkJoin {
         name = "lean-with-mathlib-${leanPkgs.lean4.version}";
         paths = [ leanPkgs.lean4 ];
@@ -64,8 +63,20 @@
         '';
       };
 
+      # Rocq with mathematical libraries.
+      # withPackages automatically configures ROCQPATH and OCAMLPATH.
+      rocqWithMath = pkgs.rocqPackages.rocq-core.withPackages (
+        ps: with ps; [
+          stdlib
+          mathcomp
+          mathcomp-analysis
+          coquelicot
+          flocq
+        ]
+      );
+
       toolkit = pkgs.buildEnv {
-        name = "elliptic-curve-tools";
+        name = "nix-math-toolkit";
         paths = with pkgs; [
           # Number theory and elliptic curves
           pariWithData
@@ -113,7 +124,9 @@
           soplex
 
           # Formal mathematics and theorem proving
-          leanWithMathlib
+          (lib.hiPrio leanWithMathlib)
+          (lib.lowPrio elan)
+          rocqWithMath
         ];
 
         # The mathematical systems share some executable and data names.
@@ -123,7 +136,6 @@
     {
       packages.${system} = {
         default = toolkit;
-        elliptic-curve-tools = toolkit;
       };
     };
 }

@@ -28,7 +28,9 @@ jobs:
         uses: DeterminateSystems/update-flake-lock@v29
       - name: Approve and auto-merge
         if: ${{ steps.update-flake-lock.outputs.pull-request-number != '' }}
-        run: gh pr merge --auto --merge "$PR"
+        run: |
+          gh pr review --approve "$PR"
+          gh pr merge --auto --merge "$PR"
         env:
           PR: ${{ steps.update-flake-lock.outputs.pull-request-number }}
-          GH_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ secrets.TKN }}
